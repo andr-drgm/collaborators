@@ -1,180 +1,127 @@
-# Collaborator
+# Collaborators
 
-Transform your GitHub work into on-chain rewards and reputation. Earn NFT badges and SOL tokens for your real contributions on GitHub.
+**A GitHub bounty marketplace: turn open-source issues into USDC rewards.**
 
-## 🚀 What We've Built
+Post a USDC bounty on any public GitHub issue. Contributors solve it with a pull request. When the PR is merged, a bot verifies the fix and the escrowed USDC is released automatically to the contributor's connected Solana wallet — no manual payout, no middleman.
 
-Collaborators is a Web3 platform that automatically converts your GitHub activity into verifiable on-chain achievements. Every meaningful contribution mints NFT badges and earns SOL tokens, helping you build your on-chain reputation while getting rewarded for open-source collaboration.
+- **For bounty posters:** fund an issue once, the escrow holds the reward until a merged PR closes it.
+- **For contributors:** find bounties, submit a PR, get paid in USDC when it merges.
+- **Live app:** https://collaborators.build
 
-## ✨ Key Features
+## How it works
 
-- **GitHub Integration**: Seamlessly connect your GitHub account to track contributions
-- **Automatic Rewards**: Earn SOL tokens for commits, pull requests, reviews, and issue resolution
-- **NFT Badges**: Unique digital credentials minted for your achievements
-- **On-Chain Reputation**: Verifiable proof of your contributions stored on Solana blockchain
-- **Real-Time Tracking**: Monitor your contribution activity with GitHub-style heatmaps
-- **Secure Wallet Integration**: Support for Phantom, Solflare, and other Solana wallets
+1. **Log in with GitHub** — sign in via Privy; your GitHub identity is linked to your account.
+2. **Link your Solana wallet** — connect Phantom, Solflare, or use the embedded wallet Privy creates for you. This is where USDC rewards are paid.
+3. **Browse bounties** — search GitHub issues carrying USDC bounties, across any public repository.
+4. **Solve with a pull request** — work the issue, open a PR that references it.
+5. **Get paid automatically** — the GitHub bot tracks the PR; once it is merged and verified, the escrowed USDC is released to your connected wallet.
 
-## 🎯 How It Works
+Bounty posters create a bounty on an issue and the USDC is escrowed up front, so a merged solution is guaranteed to be paid.
 
-1. **Connect GitHub**: Log in with your GitHub account
-2. **Link Wallet**: Connect your Solana wallet (Phantom, Solflare, etc.)
-3. **Start Contributing**: Continue your normal GitHub workflow
-4. **Get Rewarded**: Earn tokens and NFT badges automatically
+## Tech stack
 
-## 🛠️ Technical Stack
+| Layer | Technology |
+| --- | --- |
+| Framework | Next.js 15 (App Router, Turbopack), React 19, TypeScript |
+| Auth & wallets | Privy (GitHub login, embedded Solana wallets) |
+| Blockchain | Solana — `@solana/web3.js`, `@solana/spl-token` (USDC) |
+| Database | Prisma 6 + PostgreSQL |
+| GitHub integration | Octokit, GitHub App webhooks (signature-verified) |
+| Styling | Tailwind CSS |
+| Tooling | pnpm, Husky pre-commit hooks (`pnpm lint`), Vercel-ready |
 
-- **Frontend**: Next.js 14, React, TypeScript
-- **Styling**: Tailwind CSS with custom design system
-- **Blockchain**: Solana blockchain integration
-- **Authentication**: NextAuth.js with GitHub OAuth
-- **Database**: Prisma with PostgreSQL
-- **Deployment**: Vercel-ready configuration
+## Project structure
 
-## 🚀 Getting Started
+```
+src/
+  app/
+    api/
+      auth/privy/          # Privy auth session
+      bounties/            # CRUD for bounties, my bounties, solved bounties
+      bounties/submissions/ # bounty solution submissions
+      github/
+        webhook/           # GitHub webhook: PR merges, issue events (signatures enforced)
+        search/issues/     # search GitHub issues carrying bounties
+        issues/details/    # issue details
+        commits/           # commit tracking
+        bot/installation/  # GitHub App installation
+      projects/            # project pages, assignment, social approval
+      user/me/             # current user
+    (pages)                # dashboard, bounty board, project views
+prisma/
+  schema.prisma            # data model
+  migrations/              # SQL migrations
+```
+
+Key API routes: `POST /api/bounties` (create), `GET /api/bounties` (list), `GET /api/bounties/[id]`, `GET /api/bounties/my`, `GET /api/bounties/solved`, `POST /api/bounties/submissions`, `POST /api/github/webhook`.
+
+## Getting started
 
 ### Prerequisites
 
 - Node.js 18+ and pnpm
-- Solana wallet (Phantom, Solflare, etc.)
-- GitHub account
-- Some SOL for transaction fees
-
-### Development Setup
-
-This project uses Git hooks to ensure code quality. When you clone the repository, the following will be automatically set up:
-
-- **Pre-commit hooks**: Automatically runs `pnpm lint` before each commit
-- **Code formatting**: Ensures consistent code style across the project
-
-The hooks are managed by Husky and will be installed automatically when you run `pnpm install`.
+- A PostgreSQL database (local or hosted)
+- A GitHub account (for OAuth and the GitHub App webhook)
+- A Solana wallet for testing payouts (devnet is fine for local work)
 
 ### Installation
 
-1. Clone the repository:
-
 ```bash
-git clone https://github.com/yourusername/the-collaborator.git
-cd the-collaborator
-```
-
-2. Install dependencies:
-
-```bash
+git clone https://github.com/andr-drgm/collaborators.git
+cd collaborators
 pnpm install
 ```
 
-3. Set up environment variables:
+Husky installs the pre-commit hook automatically (`pnpm lint` runs before each commit).
+
+### Configuration
 
 ```bash
 cp .env.example .env.local
 ```
 
-4. Configure your environment variables:
+Fill in `.env.local` with:
 
-```env
-# GitHub OAuth
-GITHUB_ID=your_github_client_id
-GITHUB_SECRET=your_github_client_secret
+- **Privy** app credentials — see [PRIVY_SETUP.md](PRIVY_SETUP.md) for the full Privy setup.
+- **GitHub OAuth App** credentials and callback URL (`http://localhost:3000/api/auth/callback/github` for local dev).
+- **GitHub webhook secret** — required; webhook signatures are enforced.
+- **Solana** RPC endpoint and escrow configuration.
+- **Database** connection string for Prisma/PostgreSQL.
 
-# NextAuth
-NEXTAUTH_SECRET=your_nextauth_secret
-NEXTAUTH_URL=http://localhost:3000
-
-# Solana
-REACT_APP_MINT_AUTHORITY_SECRET_KEY=your_mint_authority_key
-```
-
-5. Run the development server:
+### Run it
 
 ```bash
-pnpm dev
+pnpm dev      # start the dev server at http://localhost:3000
+pnpm build    # prisma generate && next build
+pnpm start    # run the production build
+pnpm lint     # lint
 ```
 
-6. Open [http://localhost:3000](http://localhost:3000) in your browser
+## GitHub webhook
 
-## 🔧 Configuration
+The bot listens on `POST /api/github/webhook`. It tracks pull requests against bountied issues and verifies merges, which triggers the USDC release. Configure the webhook on the GitHub App with the secret from your `.env.local`; signature verification is enforced, so requests without a valid signature are rejected.
 
-### GitHub OAuth Setup
+## Contributing
 
-1. Go to GitHub Developer Settings
-2. Create a new OAuth App
-3. Set the callback URL to `http://localhost:3000/api/auth/callback/github`
-4. Copy the Client ID and Client Secret to your `.env.local`
+Contributions are welcome — this repository itself runs on the bounty model above:
 
-### Solana Configuration
+1. Find an open issue (issues with a USDC bounty are listed on https://collaborators.build).
+2. Fork the repo, create a branch, make your change.
+3. Open a pull request referencing the issue it solves.
+4. When the PR is merged and verified by the bot, the escrowed USDC is released to your connected wallet.
 
-1. Set up a Solana wallet with some SOL
-2. Configure your mint authority for token distribution
-3. Update the mint address in the dashboard component
+For code changes, run `pnpm lint` before committing; the pre-commit hook enforces it. Documentation-only changes need no test run, but keep the copy aligned with the actual implementation in this repo.
 
-## 📱 User Experience Improvements
+## Support
 
-### For Newcomers
+- **Issues:** report bugs or request features via GitHub Issues.
+- **Discussions:** ask questions in GitHub Discussions.
+- **App:** https://collaborators.build
 
-- **Clear Value Proposition**: "Transform GitHub work into on-chain rewards and reputation"
-- **Key Terms Explained**: Hover tooltips for SOL tokens, NFT badges, and on-chain reputation
-- **Simple Steps**: 3-step onboarding process clearly explained
-- **Visual Flowchart**: Step-by-step process visualization
+## License
 
-### For Web3 Developers
-
-- **Advanced Features**: Detailed contribution tracking and analytics
-- **Technical Details**: Comprehensive dashboard with GitHub-style heatmaps
-- **Wallet Integration**: Seamless Solana wallet connection
-- **Real-Time Updates**: Live contribution tracking and reward calculation
-
-### Trust & Security
-
-- **Security Information**: Clear explanations of data privacy and wallet security
-- **FAQ Section**: Common questions about tracking, rewards, and supported wallets
-- **Help Tooltips**: Contextual assistance throughout the platform
-- **Onboarding Guidance**: Step-by-step help for wallet setup
-
-## 🎨 Design System
-
-- **Color Palette**: Cyan to teal gradients with dark theme
-- **Typography**: Geist Sans and Geist Mono fonts
-- **Components**: Consistent card designs with hover effects
-- **Responsive**: Mobile-first design with desktop optimizations
-- **Accessibility**: High contrast ratios and keyboard navigation
-
-## 🔮 Coming Soon
-
-- **Team Leaderboards**: Compete with your team and climb the ranks
-- **Exclusive NFT Tiers**: Rare collectibles for top contributors
-- **API Access**: Integrate rewards into your own applications
-- **Multi-Chain Support**: Expand beyond Solana to other blockchains
-
-## 🤝 Contributing
-
-We welcome contributions! Please see our contributing guidelines for details on:
-
-- Code style and standards
-- Testing requirements
-- Pull request process
-- Community guidelines
-
-## 📄 License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## 🆘 Support
-
-- **Documentation**: Check this README and inline help tooltips
-- **Issues**: Report bugs or feature requests via GitHub Issues
-- **Discussions**: Join community discussions for help and ideas
-- **Email**: Contact the team directly for urgent matters
-
-## 🌟 Acknowledgments
-
-- Solana Foundation for blockchain infrastructure
-- GitHub for developer platform integration
-- Next.js team for the amazing framework
-- Our community of contributors and testers
+No `LICENSE` file is currently present in this repository. The previous README claimed MIT, but no license file exists — treat the code as all rights reserved until the maintainer adds one.
 
 ---
 
-**Collaborators** - Building the future of developer collaboration and rewards.
-
-_Transform your contributions. Build your reputation. Get rewarded._
+**Collaborators** — transform your contributions. Build your reputation. Get rewarded.
