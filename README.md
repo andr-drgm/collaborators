@@ -1,4 +1,4 @@
-# Collaborator
+# Collaborators
 
 Transform your GitHub work into on-chain rewards and reputation. Earn NFT badges and SOL tokens for your real contributions on GitHub.
 
@@ -54,8 +54,8 @@ The hooks are managed by Husky and will be installed automatically when you run 
 1. Clone the repository:
 
 ```bash
-git clone https://github.com/yourusername/the-collaborator.git
-cd the-collaborator
+git clone https://github.com/andr-drgm/collaborators.git
+cd collaborators
 ```
 
 2. Install dependencies:
@@ -66,11 +66,7 @@ pnpm install
 
 3. Set up environment variables:
 
-```bash
-cp .env.example .env.local
-```
-
-4. Configure your environment variables:
+Create `.env.local` in the project root (there is no `.env.example` template yet) with:
 
 ```env
 # GitHub OAuth
@@ -148,7 +144,7 @@ pnpm dev
 
 ## 🤝 Contributing
 
-We welcome contributions! Please see our contributing guidelines for details on:
+We welcome contributions! Open an issue or pull request on GitHub. Current focus areas:
 
 - Code style and standards
 - Testing requirements
@@ -157,7 +153,7 @@ We welcome contributions! Please see our contributing guidelines for details on:
 
 ## 📄 License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+This project is licensed under the MIT License.
 
 ## 🆘 Support
 
